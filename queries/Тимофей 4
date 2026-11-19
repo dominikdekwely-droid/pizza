@@ -1,1 +1,48 @@
+-- 1 Вопрос: Вывести общее количество всех зарегистрированных клиентов в базе,
+-- а также минимальную и максимальную дату их регистрации в системе.
+select  count(*), min(created_at), max(created_at)
+from customers;
+
+
+
+--2 Вопрос: Вывести должность сотрудника и общую сумму, на которую
+--были оформлены заказы каждым сотрудником на этой должности.
+--Исключи из подсчета отмененные заказы, чтобы они не портили статистику выручки.
+
+select employees.role, SUM(orders.total_amount)
+FROM employees, orders
+WHERE employees.id = orders.employee_id 
+  AND orders.status != 'cancelled'
+GROUP BY employees.role;
+
+
+--3 Вопрос: Вывести среднюю стоимость заказа для каждого клиента в разрезе
+--статуса заказа (ID клиента, статус заказа и средний чек по этому статусу
+--для данного клиента). Отсортируй результат по ID клиента.
+
+select customer_id, status, avg(total_amount)
+from orders
+group by customer_id, status order by customer_id;
+
+
+
+--4 Вопрос: Вывести категории товаров, в которых количество доступных к
+--заказу товаров больше 2. Выведи ID категории и это количество.
+
+select category_id, count(id)
+from products
+where is_available = true
+group by category_id  having count (id)>2;
+
+
+
+--5 Вопрос: Найти всех работников, у которых есть номер телефона (не пустой).
+--Для каждого работника (имя и фамилия) посчитать общее количество оформлнных
+--им заказов. Отсортируй результат по количеству заказов от большего к меньшему.
+select orders.employee_id , employees.first_name, employees.last_name, count(orders.id)
+from employees, orders
+where employees.id = orders.employee_id 
+and employees.phone is not null
+group by orders.employee_id, employees.first_name, employees.last_name
+order by count(orders.id) desc
 
