@@ -1,0 +1,57 @@
+--Запрос 1.
+--Задание: Выведи список всех доставленных заказов (status = 'done').
+--Нужно показать: ID заказа, дату создания, имя и фамилию клиента, а
+--также имя и фамилию сотрудника, который принял этот заказ.
+
+select orders.id, orders.created_at, customers.first_name as customerfirstname, customers.last_name as customerlastname, employees.first_name as employeesfirstname, employees.last_name as employeeslastname
+from orders 
+inner join customers on orders.customer_id = customers.id
+inner join employees on orders.employee_id = employees.id
+where status = 'done';
+
+
+
+-- ЗАДАНИЕ 2 (LEFT JOIN): Выведи список всех поставщиков (suppliers). 
+-- Для каждого поставщика укажи ID поставки (supplies.id) и её общую стоимость (total_cost). 
+-- Если поставщик еще ни разу не привозил товар, в колонках поставки должно быть NULL.
+select s.name as supplier_name, sup.id as supply_id, sup.total_cost
+from suppliers s
+left join supplies sup on s.id = sup.supplier_id;
+
+
+-- ЗАДАНИЕ 3: Выведи список всех ингредиентов, 
+-- которые входят в состав пиццы «Маргарита». 
+-- Нужно вывести название ингредиента, его единицу измерения 
+-- и количество (норму закладки), которое требуется для этой пиццы.
+-- Таблицы: products, product_ingredients, ingredients
+select 
+i.name as ingredient_name,i.unit,pi.quantity
+from products p
+inner join product_ingredients pi on p.id = pi.product_id
+inner join ingredients i on pi.ingredient_id = i.id
+where p.name = 'Маргарита';
+
+
+-- ЗАДАНИЕ 4: Выведи список всех сотрудников. 
+-- Для каждого сотрудника покажи ID оформленного им заказа. 
+-- Если сотрудник не оформлял заказы, в колонке с ID заказа должно быть NULL.
+-- Таблицы: employees, orders
+select e.first_name, e.last_name, e.role, o.id as order_id
+from orders o
+right join employees e on o.employee_id = e.id
+order by e.id;
+
+
+-- ЗАДАНИЕ 5: Создай единый список контактов (имя и телефон) для рассылки. 
+-- В этот список должны попасть:
+-- 1. Все клиенты, у которых указан email.
+-- 2. Все поставщики, у которых указано контактное лицо.
+-- Столбцы назови: contact_person и phone.
+-- Таблицы: customers, suppliers
+select first_name || ' ' || last_name as contact_person, phone
+from customers
+where email is not null
+union
+select contact_person, phone
+from suppliers
+where contact_person is not null;
