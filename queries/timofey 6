@@ -1,0 +1,68 @@
+--Задание 1
+--Выведи имена и телефоны всех клиентов, у которых общая сумма всех их заказов
+--превышает 6000 рублей.
+
+select c.first_name || ' ' || c.last_name as name, c.phone, sum(o.total_amount) as total
+from customers c, orders o
+where c.id=o.customer_id
+and c.id in (select customer_id
+from orders
+group by customer_id
+having sum(total_amount) > 2000)
+group by c.id;
+
+
+
+--Задание 2
+--Выведи названия ингредиентов, которые ни разу не использовались ни в одной пицце
+
+select name from ingredients i 
+where not exists (select 1
+from product_ingredients t 
+where t.ingredient_id=i.id);
+
+
+--Задание 3
+--Выведи список сотрудников (имя, фамилию и роль) и количество оформленных
+--ими заказов. Оставь в списке только тех сотрудников, которые оформили 5 и
+--более заказов.
+
+select employees.first_name, employees.last_name, employees.role
+from (select employee_id, count(employee_id) as countt
+from orders o 
+group by employee_id) as ttt
+inner join employees on ttt.employee_id = employees.id
+where ttt.countt>4;
+
+
+
+--Задание 4
+--Выведи названия ингредиентов и то, в скольких разных пиццах из категории
+--«Пицца» используется каждый ингредиент. Выведи только те, которые встречаются
+--в 3 и более пиццах.
+
+with lll as (select i.name, count (pi.product_id)
+from ingredients i, product_ingredients pi 
+inner join products p on p.id=pi.product_id
+where i.id = pi.ingredient_id and p.category_id = 1
+group by i.name)
+select *
+from lll
+where count>=3;
+
+
+--Задание 5
+--Найди 3 работника, которые сделали больше всего заказов. Выведи ех имена, фамилии
+-- и общее количество их заказов.
+
+with mmm as 
+(select e.first_name, e.last_name, count(o.employee_id)
+from employees e , orders o
+where e.id=o.employee_id
+group by e.id)
+select * from mmm 
+order by count desc
+limit 3;
+
+
+
