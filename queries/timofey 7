@@ -1,0 +1,67 @@
+--неделя 7
+-- 1. Добавь в базу данных нового поставщика с названием «ООО Тестовый Поставщик», 
+-- контактным лицом «Тестов Тест» и телефоном «70000000000». 
+-- Остальные поля (email, адрес) оставь пустыми.
+select setval('suppliers_id_seq', 5);
+insert into suppliers (name, contact_person, phone)
+values ('ООО Тестовый Рай', 'Андрей Ляхов', 79454874459);
+select * from suppliers s
+order by id;
+
+-- 2. Во всей таблице клиентов найди людей с именем «Александр» 
+-- и измени их адрес на «г. Москва, ул. Новая, д. 99».
+
+update customers c set address = 'г. Москва, ул. Новая, д. 99'
+where first_name = 'Александр';
+select * from customers c
+order by id;
+-- 3. Удали из базы данных всех поставщиков, 
+-- в названии которых встречается слово «Тестовый».
+
+delete from suppliers where name like ('%Тестовый%');
+select * from suppliers s 
+
+-- 4. Напиши блок кода, который сначала начинает транзакцию, 
+-- затем меняет базовую цену продукта «Маргарита» на 999.00, 
+-- после этого удаляет все отмененные заказы, 
+-- но в самом конце отменяет все эти действия, возвращая базу в исходное состояние.
+
+begin transaction;
+update products set base_price = 999 where name = 'Маргарита';
+delete from orders where status = 'cancelled';
+rollback;
+select * from orders
+
+
+	
+
+
+-- 5. Создай сохраненное представление с именем rich_clients. 
+-- Оно должно выводить имя, фамилию и телефон клиентов, 
+-- а также общую сумму, на которую каждый из них сделал заказов 
+-- (с учетом данных из таблиц клиентов и заказов).
+
+create view richclients as
+select c.first_name, c.last_name, c.phone, sum (o.total_amount) as total
+from customers c , orders o
+where c.id=o.customer_id
+group by c.id;
+select * from richclients;
+
+drop view richclients;
+
+-- 6. Создай сохраненное представление с именем chef_workspace. 
+-- Оно должно выводить название пиццы и список всех ингредиентов, 
+-- которые в нее входят (с учетом данных из таблиц продуктов, 
+-- состава продуктов и ингредиентов).
+
+create view chefws as
+select p.name as pizza,
+string_agg(i.name, ', ') as ingredients
+from products p
+inner join product_ingredients pi on p.id = pi.product_id
+inner join ingredients i on pi.ingredient_id = i.id
+group by p.name;
+select * from chefws
+
+drop view chefws
