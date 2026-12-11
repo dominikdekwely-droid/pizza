@@ -1,0 +1,69 @@
+
+-- 1. ФУНКЦИЯ: Считает итоговую сумму заказа (сумма всех позиций)
+CREATE OR REPLACE FUNCTION calculate_order_total(p_order_id INT)
+RETURNS NUMERIC AS $$
+DECLARE
+    total NUMERIC;
+BEGIN
+    SELECT SUM(quantity * price_at_moment) INTO total
+    FROM order_items
+    WHERE order_id = p_order_id;
+    
+    RETURN COALESCE(total, 0);
+END;
+$$ LANGUAGE plpgsql;
+
+
+
+-- 2. ПРОЦЕДУРА: Обновляет статус заказа и логирует изменение
+CREATE OR REPLACE PROCEDURE update_order_status(p_order_id INT, p_new_status VARCHAR)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    UPDATE orders 
+    SET status = p_new_status 
+    WHERE id = p_order_id;
+    
+    RAISE NOTICE 'Заказ % обновлен. Новый статус: %', p_order_id, p_new_status;
+END;
+$$;
+
+
+-- 3. ИНДЕКС: Ускоряет поиск заказов по статусу
+
+CREATE INDEX idx_orders_status ON orders(status);
+
+
+-- Без индекса база данных просматривает все строки таблицы 
+-- С индексом — сразу находит нужные строки 
+
+-- 4. ТРИГГЕР Автоматически обновляет total_amount в заказе при добавлении позиции
+
+
+CREATE OR REPLACE FUNCTION update_order_total()
+RETURNS TRIGGER AS $$
+BEGIN
+    UPDATE orders 
+    SET total_amount = (
+        SELECT COALESCE(SUM(quantity * price_at_moment), 0)
+        FROM order_items
+        WHERE order_id = NEW.order_id
+    )
+    WHERE id = NEW.order_id;
+    
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_update_order_total
+AFTER INSERT OR UPDATE ON order_items
+FOR EACH ROW
+EXECUTE FUNCTION update_order_total();
+
+
+SELECT calculate_order_total(2)
+CALL update_order_status(1, 'delivering');
+
+SELECT id, total_amount FROM orders WHERE id =   .........1;
+INSERT INTO order_items (order_id, product_id, size_id, quantity, price_at_moment) 
+VALUES (1, 3, 2, 1, 650.00);
