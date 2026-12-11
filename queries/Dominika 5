@@ -1,1 +1,42 @@
 
+
+-- 1. Вывести список всех заказов вместе с именем и фамилией клиента, который их сделал.
+
+SELECT o.id AS order_id, o.created_at, o.status, c.first_name, c.last_name
+FROM orders o
+INNER JOIN customers c ON o.customer_id = c.id
+ORDER BY o.created_at DESC;
+
+-- 2. Вывести список всех товаров (пицц, напитков) и количество ингредиентов, которые в них входят. Если у товара нет ингредиентов, он все равно должен быть в списке.
+
+SELECT p.name AS product_name, COUNT(pi.ingredient_id) AS ingredient_count
+FROM products p
+LEFT JOIN product_ingredients pi ON p.id = pi.product_id
+GROUP BY p.name
+ORDER BY p.name;
+
+-- 3. Вывести подробную информацию о позициях заказов: номер заказа, название товара, размер пиццы и имя клиента. 
+
+SELECT o.id AS order_id, c.first_name, p.name AS product_name, s.name AS size_name, oi.quantity, oi.price_at_moment
+FROM order_items oi
+JOIN orders o ON oi.order_id = o.id
+JOIN customers c ON o.customer_id = c.id
+JOIN products p ON oi.product_id = p.id
+JOIN sizes s ON oi.size_id = s.id
+ORDER BY o.id;
+
+-- 4.  Найти всех поставщиков, которые поставляют ингредиенты, и вывести название ингредиента. Если поставщик ничего не поставлял, он тоже должен быть в списке.
+
+SELECT s.name AS supplier_name, i.name AS ingredient_name
+FROM suppliers s
+LEFT JOIN supplies sup ON s.id = sup.supplier_id
+LEFT JOIN supply_items si ON sup.id = si.supply_id
+LEFT JOIN ingredients i ON si.ingredient_id = i.id
+ORDER BY s.name;
+
+-- 5. Вывести единый список контактов (имя и телефон) всех клиентов и всех сотрудников, у которых указан телефон. 
+
+SELECT first_name, last_name, phone, 'Клиент' AS type FROM customers WHERE phone IS NOT NULL
+UNION
+SELECT first_name, last_name, phone, 'Сотрудник' AS type FROM employees WHERE phone IS NOT NULL
+ORDER BY type, last_name;
