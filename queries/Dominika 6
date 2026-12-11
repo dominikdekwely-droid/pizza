@@ -1,0 +1,59 @@
+
+
+--1. Найти всех клиентов, которые делали заказы со статусом 'done'.
+
+SELECT c.id, c.first_name, c.last_name
+FROM customers c
+WHERE c.id IN (
+    SELECT o.customer_id
+    FROM orders o
+    WHERE o.status = 'done'
+);
+
+-- 2. Найти все товары, которые ни разу не заказывали.
+
+SELECT p.id, p.name, p.base_price
+FROM products p
+WHERE NOT EXISTS (
+    SELECT *
+    FROM order_items oi
+    WHERE oi.product_id = p.id
+);
+
+-- 3 Вывести название товара и среднюю цену по его категории.
+SELECT p.name, p.base_price,
+       (SELECT ROUND(AVG(p2.base_price), 2)
+        FROM products p2
+        WHERE p2.category_id = p.category_id) AS avg_category_price
+FROM products p;
+
+-- 4.вывести поставщиков, у которых сумма закупок больше 20000.
+
+WITH SupplierTotals AS (
+    SELECT supplier_id, SUM(total_cost) AS total_spent
+    FROM supplies
+    GROUP BY supplier_id
+)
+SELECT s.name AS supplier_name, st.total_spent
+FROM SupplierTotals st
+JOIN suppliers s ON st.supplier_id = s.id
+WHERE st.total_spent > 20000;
+
+-- 5.Вывести клиентов, чья сумма заказов больше среднего чека по всем заказам.
+WITH AvgOrder AS (
+    SELECT AVG(total_amount) AS avg_amount
+    FROM orders
+    WHERE status = 'done'
+),
+CustomerSpent AS (
+    SELECT customer_id, SUM(total_amount) AS total_spent
+    FROM orders
+    WHERE status = 'done'
+    GROUP BY customer_id
+)
+SELECT c.first_name, c.last_name, cs.total_spent, ao.avg_amount
+FROM CustomerSpent cs
+JOIN customers c ON cs.customer_id = c.id
+CROSS JOIN AvgOrder ao
+WHERE cs.total_spent > ao.avg_amount
+ORDER BY cs.total_spent DESC;
